@@ -64,8 +64,8 @@ body{background:linear-gradient(160deg,#e9defd 0%,#d4f5ff 45%,#ffe9d6 100%)}
   </div>
   <div class="mascot">🦄</div>
   <div class="grid">
-    <button class="tile t1" onclick="openLetters()"><span class="ic">🔤</span>حروف</button>
-    <button class="tile t2" onclick="openNumbers()"><span class="ic">🔢</span>أرقام</button>
+    <button class="tile t1" onclick="lettersMenu()"><span class="ic">🔤</span>حروف</button>
+    <button class="tile t2" onclick="numbersMenu()"><span class="ic">🔢</span>أرقام</button>
     <button class="tile t3" onclick="openColors()"><span class="ic">🎨</span>ألوان</button>
     <button class="tile t4" onclick="openAnimals()"><span class="ic">🐮</span>حيوانات</button>
     <button class="tile t5 wide" onclick="openStories()"><span class="ic">📖</span>حكايات</button>
@@ -105,9 +105,20 @@ function go(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $(id).classList.add('active');
   if(id==='rewards') renderRewards();
-  try{speechSynthesis.cancel()}catch(e){}
+  hush();
 }
-function say(text){
+const TTS=window.Capacitor?.Plugins?.TextToSpeech;
+let sayId=0,warned=false;
+async function say(text){
+  const id=++sayId;
+  if(TTS){
+    for(const lang of ['ar-EG','ar-SA','ar']){
+      if(id!==sayId)return;
+      try{await TTS.speak({text,lang,rate:.85,pitch:1.25});return}catch(e){}
+    }
+    if(id===sayId&&!warned){warned=true;toast('🔇 نزّلي الصوت العربي من إعدادات الموبايل')}
+    return;
+  }
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(text);
@@ -115,6 +126,7 @@ function say(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
+function hush(){sayId++;try{TTS?TTS.stop():speechSynthesis.cancel()}catch(e){}}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
 function confetti(){
   const bits=['🎉','⭐','🎊','✨','💖'];
@@ -196,7 +208,7 @@ function nextLetter(d){
   showLetter();
 }
 
-const NUMW=['','واحد','اتنين','تلاتة','أربعة','خمسة','ستة','سبعة','تمانية','تسعة','عشرة'];
+const NUMW=['','واحد','اتنين','تلاتة','أربعة','خمسة','ستة','سبعة','تمانية','تسعة','عشرة','حداشر','اتناشر','تلاتاشر','أربعتاشر','خمستاشر','ستاشر','سبعتاشر','تمنتاشر','تسعتاشر','عشرين'];
 let ni=1,counted=0;
 function openNumbers(){ni=1;setContent('الأرقام 🔢','<div id="nm"></div>');showNumber()}
 function showNumber(){
@@ -217,7 +229,7 @@ function countApple(i){
   counted++;say(NUMW[counted]);
   if(counted===ni){setTimeout(()=>{say('برافو عليكي');addStar()},900)}
 }
-function nextNumber(d){ni=ni+(d===1?1:-1);if(ni>10)ni=1;if(ni<1)ni=10;showNumber()}
+function nextNumber(d){ni=ni+(d===1?1:-1);if(ni>20)ni=1;if(ni<1)ni=20;showNumber()}
 
 const COLORS=[['أحمر','#ff4d5e'],['أزرق','#3d8bff'],['أخضر','#2fc96a'],['أصفر','#ffd21f'],['بنفسجي','#9b6bff'],['برتقالي','#ff8a2b'],['وردي','#ff7ac0']];
 let target=null;
@@ -273,7 +285,27 @@ const STORIES=[
  {t:'العصفور المساعد',e:'🐦',p:[
   ['🐦🌳','عصفور صغير شاف عصفورة وقعت من عشها.'],
   ['🐦🪺','راح بسرعة ورجّعها مكانها بهدوء.'],
-  ['🐦💛','العصفورة شكرته وقالت: إنت صديق حلو. مساعدة الناس بتفرح القلب.']]}
+  ['🐦💛','العصفورة شكرته وقالت: إنت صديق حلو. مساعدة الناس بتفرح القلب.']]},
+ {t:'السلحفاة الصبورة',e:'🐢',p:[
+  ['🐢🏁','سوسو السلحفاة دخلت سباق مع أصحابها.'],
+  ['🐇💨','الأرنب جري بسرعة، وسوسو مشيت خطوة خطوة.'],
+  ['🐇😴','الأرنب قال: لسه بدري! ونام تحت الشجرة.'],
+  ['🐢🏆','سوسو كملت من غير ما تقف ووصلت الأول. الصبر حلو!']]},
+ {t:'ليلى تقول الحقيقة',e:'👧',p:[
+  ['👧⚽','ليلى كانت بتلعب بالكورة جوه البيت.'],
+  ['🏺💥','الكورة خبطت في الفازة وكسرتها.'],
+  ['👧🤔','ليلى خافت، بس قررت تقول لماما الحقيقة.'],
+  ['👩❤️👧','ماما حضنتها وقالت: شاطرة إنك قلتي الصدق.']]},
+ {t:'النحلة النشيطة',e:'🐝',p:[
+  ['🐝☀️','نونا النحلة صحيت مع الشمس.'],
+  ['🐝🌸','طارت من وردة لوردة تجمع الرحيق.'],
+  ['🐝🍯','ورجعت الخلية تعمل عسل مع أخواتها.'],
+  ['🍯😋','الشغل مع بعض بيعمل حاجات حلوة.']]},
+ {t:'دبدوب ولعبه',e:'🧸',p:[
+  ['🧸🚗','دبدوب لعب بكل لعبه وسابها على الأرض.'],
+  ['🧸😢','بالليل دور على عربيته ومالقاهاش.'],
+  ['🧺🧸','دبدوب رتب لعبه في السبت واحدة واحدة.'],
+  ['🚗😄','لقى العربية! ومن يومها بيرتب بعد ما يلعب.']]}
 ];
 let si=0,pi=0;
 function openStories(){
@@ -295,6 +327,69 @@ function movePage(d){
   if(d===1&&pi===n-1){addStar(2);confetti();say('خلصت الحكاية. برافو عليكي');openStories();return}
   pi=Math.max(0,Math.min(n-1,pi+(d===1?1:-1)));
   showPage();
+}
+
+function menu(title,items){
+  setContent(title,`<div class="grid">${items.map((m,i)=>`<button class="tile t${i+1}" onclick="${m[2]}()"><span class="ic">${m[0]}</span>${m[1]}</button>`).join('')}</div>`);
+}
+function lettersMenu(){menu('الحروف 🔤',[['📚','اتعلمي','openLetters'],['🖼️','أول حرف','gameFirst'],['👂','اسمعي واختاري','gameHear'],['✏️','ارسمي الحرف','gameTrace']])}
+function numbersMenu(){menu('الأرقام 🔢',[['🍎','عدّي','openNumbers'],['🧮','اجمعي','gameAdd'],['🐘','مين أكبر؟','gameBig'],['👂','اسمعي واختاري','gameNum']])}
+const rnd=n=>Math.floor(Math.random()*n);
+const mix=a=>a.sort(()=>Math.random()-.5);
+function pickOthers(x,pool,n){return mix([x,...mix(pool.filter(v=>v!==x)).slice(0,n-1)])}
+let q=null;
+function ask(title,show,speech,opts,answer,again){
+  setContent(title,`<div class="card" style="text-align:center">${show}</div>
+   <div class="grid" style="margin-top:14px">${opts.map((o,i)=>`<button class="tile t${i+1}" style="min-height:110px;font-size:56px" onclick="answerQ(${i},this)">${o}</button>`).join('')}</div>
+   <div class="row"><button class="btn green" onclick="say(q.speech)">🔊</button></div>`);
+  q={speech,opts,answer,again,done:false};say(speech);
+}
+function answerQ(i,el){
+  if(q.done)return;
+  if(q.opts[i]!==q.answer){el.style.opacity=.25;say('حاولي تاني');return}
+  q.done=true;addStar();say('برافو عليكي');
+  const cur=q;setTimeout(()=>{if(q===cur&&el.isConnected&&$('content').classList.contains('active'))cur.again()},1600);
+}
+const head=t=>`<div style="font-size:26px;font-weight:800">${t}</div>`;
+function gameFirst(){
+  const x=LETTERS[rnd(LETTERS.length)];
+  ask('أول حرف 🖼️',head(x[1]+' بتبدأ بحرف إيه؟')+`<div class="emoji-xl">${x[2]}</div>`,x[1]+' بتبدأ بحرف إيه؟',pickOthers(x[0],LETTERS.map(l=>l[0]),4),x[0],gameFirst);
+}
+function gameHear(){
+  const x=LETTERS[rnd(LETTERS.length)];
+  ask('اسمعي واختاري 👂',head('فين الحرف اللي سمعتيه؟'),'فين حرف '+x[0]+' زي '+x[1],pickOthers(x[0],LETTERS.map(l=>l[0]),4),x[0],gameHear);
+}
+const NUMS=Array.from({length:20},(_,i)=>i+1);
+function gameNum(){
+  const n=1+rnd(20);
+  ask('اسمعي واختاري 👂',head('فين الرقم اللي سمعتيه؟'),'فين رقم '+NUMW[n],pickOthers(n,NUMS,4),n,gameNum);
+}
+function gameAdd(){
+  const a=1+rnd(5),b=1+rnd(5);
+  ask('اجمعي 🧮',`<div style="font-size:34px">${'🍎'.repeat(a)}</div>${head('+')}<div style="font-size:34px">${'🍓'.repeat(b)}</div>`+head('كلهم كام؟'),NUMW[a]+' زائد '+NUMW[b]+' يساوي كام؟',pickOthers(a+b,NUMS.slice(0,10),4),a+b,gameAdd);
+}
+function gameBig(){
+  const two=mix([...NUMS]).slice(0,2);
+  ask('مين أكبر؟ 🐘',head('اختاري الرقم الأكبر'),'فين الرقم الأكبر؟',two,Math.max(...two),gameBig);
+}
+let ti=0,ink=0;
+function gameTrace(){
+  setContent('ارسمي الحرف ✏️',`<div class="card"><canvas id="cv" width="600" height="600" style="width:100%;max-height:52vh;object-fit:contain;touch-action:none"></canvas></div>
+   <div class="row"><button class="btn" onclick="drawBase()">🧽</button><button class="btn green" onclick="say('حرف '+LETTERS[ti][0])">🔊</button><button class="btn" onclick="doneTrace()">✅ خلصت</button></div>`);
+  drawBase();say('ارسمي حرف '+LETTERS[ti][0]);
+  const c=$('cv');let last=null;
+  const pos=e=>{const r=c.getBoundingClientRect(),k=Math.min(r.width,r.height)/600;return[(e.clientX-r.left-(r.width-600*k)/2)/k,(e.clientY-r.top-(r.height-600*k)/2)/k]};
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);last=pos(e)};
+  c.onpointerup=c.onpointercancel=()=>last=null;
+  c.onpointermove=e=>{if(!last)return;const p=pos(e),x=c.getContext('2d');x.strokeStyle='#ff6fae';x.lineWidth=34;x.lineCap='round';x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p};
+}
+function drawBase(){
+  const x=$('cv').getContext('2d');ink=0;x.clearRect(0,0,600,600);
+  x.fillStyle='#ddd0ff';x.font='900 420px Tahoma,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(LETTERS[ti][0],300,300);
+}
+function doneTrace(){
+  if(ink<300){say('ارسمي فوق الحرف');return}
+  addStar();ti=(ti+1)%LETTERS.length;gameTrace();say('برافو. دلوقتي حرف '+LETTERS[ti][0]);
 }
 
 refreshStars();
