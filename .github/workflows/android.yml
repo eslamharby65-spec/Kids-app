@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -34,6 +33,9 @@ jobs:
 
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Allow microphone
+        run: sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' android/app/src/main/AndroidManifest.xml
 
       - name: Sync Android
         run: npx cap sync android
